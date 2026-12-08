@@ -22,6 +22,9 @@ htmlcov/
 # Generated reports & temporary files
 reports/*
 !reports/.gitkeep
+!reports/*.py
+data/processed/*
+!data/processed/.gitkeep
 tmp/
 temp/
 *.tmp
