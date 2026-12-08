@@ -120,6 +120,42 @@ class LLMService:
 
         structured_llm = self.with_structured_output(schema)
         result = self._invoke_safely(structured_llm, messages, is_vision=False)
+        if isinstance(result, dict):
+            return schema.model_validate(result)
+        if not isinstance(result, schema):
+            raise LLMServiceError(
+                f"Expected structured output of type {schema.__name__}, "
+                f"received {type(result).__name__}."
+            )
+        return result
+
+    def analyze_image_structured(
+        self,
+        image_path: str | Path,
+        prompt: str,
+        schema: type[SchemaT],
+        system_prompt: str | None = None,
+    ) -> SchemaT:
+        """Send a screenshot + prompt to a Vision LLM and parse into a Pydantic schema."""
+        data_url, _ = load_image_as_data_url(image_path)
+
+        messages: list[BaseMessage] = []
+        if system_prompt:
+            messages.append(SystemMessage(content=system_prompt))
+
+        messages.append(
+            HumanMessage(
+                content=[
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": data_url}},
+                ]
+            )
+        )
+
+        structured_llm = self.with_structured_output(schema)
+        result = self._invoke_safely(structured_llm, messages, is_vision=True)
+        if isinstance(result, dict):
+            return schema.model_validate(result)
         if not isinstance(result, schema):
             raise LLMServiceError(
                 f"Expected structured output of type {schema.__name__}, "
