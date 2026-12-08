@@ -1,0 +1,34 @@
+[
+  {
+    "screenshot_id": "sample-login-001",
+    "screenshot_path": "data/examples/login-page-example-elearning-website.png",
+    "interface_type": "login",
+    "quality_profile": "mixed",
+    "ai_evaluation": null,
+    "human_evaluations": []
+  },
+  {
+    "screenshot_id": "sample-dashboard-001",
+    "screenshot_path": "data/test_dataset/dashboard_good.png",
+    "interface_type": "dashboard",
+    "quality_profile": "good_usability",
+    "ai_evaluation": null,
+    "human_evaluations": []
+  },
+  {
+    "screenshot_id": "sample-ecommerce-001",
+    "screenshot_path": "data/test_dataset/ecommerce_poor.png",
+    "interface_type": "ecommerce",
+    "quality_profile": "poor_usability",
+    "ai_evaluation": null,
+    "human_evaluations": []
+  },
+  {
+    "screenshot_id": "sample-form-001",
+    "screenshot_path": "data/test_dataset/registration_form_poor.png",
+    "interface_type": "form",
+    "quality_profile": "poor_usability",
+    "ai_evaluation": null,
+    "human_evaluations": []
+  }
+]

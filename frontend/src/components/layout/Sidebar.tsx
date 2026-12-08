@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   FileText,
+  FlaskConical,
   History,
   LayoutDashboard,
   Settings,
@@ -19,6 +20,7 @@ interface SidebarProps {
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'research', label: 'Evaluation Results', icon: FlaskConical },
   { id: 'history', label: 'Analysis History', icon: History },
   { id: 'reports', label: 'Reports', icon: FileText },
   { id: 'settings', label: 'Settings', icon: Settings },

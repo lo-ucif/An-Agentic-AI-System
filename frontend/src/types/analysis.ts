@@ -1,10 +1,6 @@
 /**
- * TypeScript interfaces aligned with the existing Python Pydantic schemas:
- * - schemas/image.py (ImageMetadata, ImageProcessingResult)
- * - schemas/ocr.py (BoundingBox, OCRTextElement, OCRResult)
- * - services/schemas.py (UsabilityFinding)
- *
- * Plus the documented contract for the future HTTP analysis endpoint.
+ * TypeScript interfaces aligned with the Python FastAPI & Pydantic backend:
+ * - schemas/image.py, schemas/ocr.py, schemas/validation.py, schemas/report.py, schemas/research.py
  */
 
 export type SeverityLevel = 'Critical' | 'High' | 'Medium' | 'Low';
@@ -13,7 +9,11 @@ export type VerificationStatus = 'Verified' | 'Possible Issue' | 'Unverified' | 
 export type ScoreClassification = 'Excellent' | 'Good' | 'Medium' | 'Poor';
 export type StageStatus = 'Pending' | 'Running' | 'Completed' | 'Failed';
 export type ImageOrientation = 'Landscape' | 'Portrait' | 'Square';
-export type NavSection = 'dashboard' | 'history' | 'reports' | 'settings';
+export type NavSection = 'dashboard' | 'research' | 'history' | 'reports' | 'settings';
+export type EvaluationMode =
+  | 'screenshot_analysis'
+  | 'website_interaction'
+  | 'complete_evaluation';
 
 export type AnalysisStageId =
   | 'image_loading'
@@ -35,7 +35,6 @@ export interface AnalysisStageItem {
   error_message?: string | null;
 }
 
-/** Matches Python schemas/image.py -> ImageMetadata */
 export interface BackendImageMetadata {
   filename: string;
   format: string;
@@ -45,7 +44,6 @@ export interface BackendImageMetadata {
   file_size: number;
 }
 
-/** Matches Python schemas/image.py -> ImageProcessingResult */
 export interface BackendImageProcessingResult {
   original_image_path: string;
   width: number;
@@ -60,7 +58,6 @@ export interface BackendImageProcessingResult {
   error_message?: string | null;
 }
 
-/** Matches Python schemas/ocr.py -> BoundingBox */
 export interface BoundingBox {
   x: number;
   y: number;
@@ -68,7 +65,6 @@ export interface BoundingBox {
   height: number;
 }
 
-/** Matches Python schemas/ocr.py -> OCRTextElement */
 export interface OCRTextElement {
   text: string;
   confidence: number;
@@ -78,7 +74,6 @@ export interface OCRTextElement {
   line_number: number;
 }
 
-/** Matches Python schemas/ocr.py -> OCRResult */
 export interface BackendOCRResult {
   image_filename: string;
   image_path: string;
@@ -95,7 +90,6 @@ export interface BackendOCRResult {
   error_message?: string | null;
 }
 
-/** Matches Python services/schemas.py -> UsabilityFinding (+ optional report extensions) */
 export interface UsabilityFinding {
   issue_id: string;
   title: string;
@@ -144,6 +138,105 @@ export interface ExecutiveSummaryData {
   low_issues: number | null;
 }
 
+export interface JsonEvaluationReportPayload {
+  evaluation_id: string;
+  mode: string;
+  target_url?: string | null;
+  screenshot_info: Record<string, unknown>;
+  evaluation_date: string;
+  overall_score: number | null;
+  classification?: ScoreClassification | null;
+  individual_agent_results: Record<
+    string,
+    {
+      agent_name: string;
+      status: string;
+      score?: number | null;
+      summary?: string | null;
+      findings_count: number;
+      issues: Array<{
+        issue_id: string;
+        title: string;
+        description: string;
+        evidence: string;
+        severity: string;
+        recommendation: string;
+        confidence: string;
+        verification_status: string;
+        category?: string | null;
+        affected_element?: string | null;
+      }>;
+      errors: string[];
+    }
+  >;
+  detected_ui_components: Record<string, unknown>;
+  usability_issues: UsabilityFinding[];
+  accessibility_issues: UsabilityFinding[];
+  consistency_issues: UsabilityFinding[];
+  heuristic_findings: UsabilityFinding[];
+  interaction_findings: UsabilityFinding[];
+  severity_levels: Record<string, number>;
+  recommendations: RecommendationItem[];
+  validation_status: 'valid' | 'partial' | 'invalid';
+  validation_errors: Array<{
+    code: string;
+    agent_name?: string | null;
+    field?: string | null;
+    message: string;
+    severity: string;
+  }>;
+  executive_summary: string;
+  final_conclusion: string;
+}
+
+export interface EvaluationV1Record {
+  evaluation_id: string;
+  mode: EvaluationMode;
+  status: 'queued' | 'running' | 'completed' | 'partial' | 'failed';
+  created_at: string;
+  updated_at: string;
+  target_url?: string | null;
+  screenshot_info: Record<string, unknown>;
+  agent_statuses: Record<string, string>;
+  overall_score: number | null;
+  classification?: ScoreClassification | null;
+  validation_status?: string | null;
+  json_report?: JsonEvaluationReportPayload | null;
+  ocr_result?: BackendOCRResult | null;
+  annotated_image_base64?: string | null;
+  error_message?: string | null;
+}
+
+export interface EvaluationStatusResponse {
+  evaluation_id: string;
+  mode: EvaluationMode;
+  status: 'queued' | 'running' | 'completed' | 'partial' | 'failed';
+  updated_at: string;
+  agent_statuses: Record<string, string>;
+  validation_status?: string | null;
+  overall_score: number | null;
+  error_message?: string | null;
+}
+
+export interface EvaluationListSummary {
+  total_evaluations: number;
+  average_usability_score: number | null;
+  critical_issues: number;
+  evaluations: Array<{
+    evaluation_id: string;
+    mode: EvaluationMode;
+    status: string;
+    created_at: string;
+    target_url?: string | null;
+    screenshot_filename?: string | null;
+    overall_score: number | null;
+    classification?: string | null;
+    validation_status?: string | null;
+    total_issues: number;
+    critical_issues: number;
+  }>;
+}
+
 export interface AnalysisResponsePayload {
   analysis_id?: string;
   analyzed_at?: string;
@@ -186,4 +279,43 @@ export interface AnalysisHistoryEntry {
   status: 'Completed' | 'Failed';
   errorMessage?: string | null;
   result?: AnalysisResponsePayload;
+}
+
+export interface ResearchComparisonResult {
+  experiment_status: 'completed' | 'pending';
+  evaluated_screenshots: number;
+  screenshots_with_both_ai_and_human: number;
+  num_human_experts: number;
+  classification_metrics?: {
+    true_positives: number;
+    false_positives: number;
+    false_negatives: number;
+    precision: number;
+    recall: number;
+    f1_score: number;
+  } | null;
+  ai_average_score?: number | null;
+  human_average_score?: number | null;
+  mae?: number | null;
+  score_differences: Array<{
+    screenshot_id: string;
+    ai_score: number;
+    human_average_score: number;
+    difference: number;
+    absolute_error: number;
+  }>;
+  severity_confusion_matrix?: {
+    labels: string[];
+    matrix: Record<string, Record<string, number>>;
+    matched_count: number;
+    exact_agreement_rate: number;
+  } | null;
+  expert_agreement: {
+    cohens_kappa?: number | null;
+    fleiss_kappa?: number | null;
+    num_experts: number;
+    notes: string;
+  };
+  limitations: string[];
+  summary: string;
 }

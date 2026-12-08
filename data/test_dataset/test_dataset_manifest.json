@@ -1,0 +1,46 @@
+[
+  {
+    "case_id": "DS-LOGIN-01",
+    "interface_type": "login",
+    "quality_profile": "mixed",
+    "screenshot_path": "data/examples/login-page-example-elearning-website.png",
+    "description": "Real e-learning login interface screenshot.",
+    "expected_findings": [
+      "Evaluate form input label/placeholder contrast and visibility.",
+      "Verify presence of password recovery link and clear primary Sign in CTA."
+    ]
+  },
+  {
+    "case_id": "DS-DASH-02",
+    "interface_type": "dashboard",
+    "quality_profile": "good_usability",
+    "screenshot_path": "data/test_dataset/dashboard_good.png",
+    "description": "Clean SaaS analytics dashboard with clear hierarchy and freshness timestamp.",
+    "expected_findings": [
+      "Clear primary navigation and calm neutral surface hierarchy.",
+      "Visible freshness indicator ('Updated 2m ago') supporting Nielsen H1."
+    ]
+  },
+  {
+    "case_id": "DS-ECOM-03",
+    "interface_type": "ecommerce",
+    "quality_profile": "poor_usability",
+    "screenshot_path": "data/test_dataset/ecommerce_poor.png",
+    "description": "Cluttered e-commerce screen with bright yellow banner and low-contrast product title.",
+    "expected_findings": [
+      "Low visual contrast on pale yellow banner and light-grey product title (Accessibility / Color Rules 1 & 6).",
+      "Ambiguous CTA labels ('Add', 'Proceed') and competing visual clutter (Nielsen H8)."
+    ]
+  },
+  {
+    "case_id": "DS-FORM-04",
+    "interface_type": "form",
+    "quality_profile": "poor_usability",
+    "screenshot_path": "data/test_dataset/registration_form_poor.png",
+    "description": "Registration form exposing technical jargon and cryptic error codes.",
+    "expected_findings": [
+      "Internal technical jargon 'Execute Enrolment Entity T-04' and 'ST-24' (Nielsen H2).",
+      "Cryptic error message 'Error 104' without recovery guidance (Nielsen H9)."
+    ]
+  }
+]
