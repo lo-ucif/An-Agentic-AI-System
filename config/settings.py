@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -104,12 +104,15 @@ def load_settings(env_file: Path | None = None) -> Settings:
             f"Invalid OPENAI_TEMPERATURE value '{raw_temperature}': expected a float."
         ) from exc
 
-    return Settings(
-        openai_api_key=SecretStr(raw_api_key),
-        openai_model=raw_model,
-        openai_temperature=temperature,
-        openai_base_url=raw_base_url,
-    )
+    try:
+        return Settings(
+            openai_api_key=SecretStr(raw_api_key),
+            openai_model=raw_model,
+            openai_temperature=temperature,
+            openai_base_url=raw_base_url,
+        )
+    except ValidationError as exc:
+        raise ConfigurationError(str(exc)) from exc
 
 
 @lru_cache(maxsize=1)
