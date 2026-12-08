@@ -11,7 +11,12 @@ Aggregate findings from the Usability, Accessibility, Consistency, and Heuristic
 - **Deduplication & Reconciliation:** Merge overlapping issues raised by multiple agents and resolve any conflicting claims by cross-checking `PerceptionOutput`.
 - **Evidence & Honesty Audit:** Reject or downgrade claims that invent unseen UI elements, claim unmeasured numeric contrast/pixel ratios, or mark static guesses as `"Verified"`.
 - **Severity Calibration:** Ensure uniform `Critical`, `High`, `Medium`, and `Low` severity ratings based on actual task blockage and user impact.
-- **Overall Usability Scoring:** Compute an objective `overall_score` (`0–100`) and classification (`Excellent` 90–100, `Good` 75–89, `Medium` 50–74, `Poor` <50) justified directly by the validated issue counts and severities—never a random number.
+- **Overall Usability Scoring (Explicit Methodology):** Compute `overall_score` (`0–100`) starting from a baseline of `100` and subtracting weighted severity penalties for non-rejected validated issues:
+  - `Critical`: `-25` points (`1.0x` if `Verified`, `0.5x` if `Possible Issue`/`Unverified`)
+  - `High`: `-15` points (`1.0x` if `Verified`, `0.5x` if `Possible Issue`/`Unverified`)
+  - `Medium`: `-7` points (`1.0x` if `Verified`, `0.5x` if `Possible Issue`/`Unverified`)
+  - `Low`: `-2` points (`1.0x` if `Verified`, `0.5x` if `Possible Issue`/`Unverified`)
+  - Clamp to `[0, 100]` and classify as `Excellent` (`>= 90`), `Good` (`75–89`), `Medium` (`50–74`), or `Poor` (`< 50`).
 - **Prioritized Recommendations:** Group validated corrective recommendations by priority (`Critical`, `High`, `Medium`, `Low`).
 
 ## 4. Input Requirements

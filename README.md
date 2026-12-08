@@ -2,19 +2,32 @@
 
 Agentic AI system for automatic usability evaluation of graphical user interfaces.
 
-> Current status: **Phase 01 (Project Setup)**, **Phase 02 (LLM API Integration)**, **Phase 03 (Image Processing)**, and **Phase 04 (OCR Integration)**.
+> Current status: **Phases 01–09 implemented** (Setup, LLM API, Image Processing, OCR, System Prompts, 7 Specialized Agents, LangGraph Orchestration, Playwright Interaction Simulation, and React Frontend Dashboard).
 
 ## Project Structure
 
 ```text
 usability-ai-agent/
-├── app.py                      # Application entry point (Streamlit UI deferred to a later phase)
+├── app.py                      # ASGI HTTP server exposing / and /api/analyze
 ├── config/
 │   ├── settings.py             # Centralized LLM/app environment loading and validation
 │   ├── ocr_settings.py         # Tesseract OCR executable, language, and mode settings
-│   └── prompts/                # Individual agent System Prompts (7 markdown files)
-├── agents/                     # Agent implementations (deferred to later phases)
-├── graph/                      # LangGraph orchestration (deferred to later phases)
+│   └── prompts/                # Initial HCI curriculum prompt files
+├── agents/
+│   ├── prompts/                # Phase 05 specialized System Prompts (7 markdown files)
+│   ├── prompt_loader.py        # Loads markdown prompts cleanly
+│   ├── base_agent.py           # Shared structured LLM invocation & error handling
+│   ├── perception_agent.py     # Vision-based UI component & layout extractor
+│   ├── usability_agent.py      # Task flow, learnability & workload evaluator
+│   ├── accessibility_agent.py  # Contrast, readability & inclusive barrier evaluator
+│   ├── consistency_agent.py    # Visual & lexical consistency evaluator
+│   ├── heuristic_agent.py      # Nielsen's 10 Usability Heuristics evaluator
+│   ├── evaluation_agent.py     # Cross-agent aggregation, dedup & explicit scoring
+│   └── report_agent.py         # Final 9-section structured & Markdown report generator
+├── workflows/
+│   └── usability_workflow.py   # LangGraph StateGraph supporting Mode A & Mode B
+├── browser/
+│   └── interaction_simulator.py # Safe Playwright Chromium interaction testing
 ├── services/
 │   ├── llm_service.py          # Centralized LangChain ChatOpenAI service (text, vision, structured output)
 │   ├── image_service.py        # Screenshot validation, metadata extraction, and Vision encoding
@@ -25,16 +38,19 @@ usability-ai-agent/
 │   └── image_processing.py     # OpenCV/Pillow image loading, grayscale, resize, crop, OCR prep
 ├── schemas/
 │   ├── image.py                # Pydantic ImageMetadata & ImageProcessingResult schemas
-│   └── ocr.py                  # Pydantic BoundingBox, OCRTextElement & OCRResult schemas
+│   ├── ocr.py                  # Pydantic BoundingBox, OCRTextElement & OCRResult schemas
+│   ├── perception.py           # Pydantic PerceptionOutput & DetectedComponent schemas
+│   ├── evaluation.py           # Pydantic EvaluationFinding, AggregatedEvaluationOutput & UsabilityReportOutput
+│   └── interaction.py          # Pydantic InteractionSimulationResult & step schemas
 ├── checks/
 │   └── color_analysis.py       # Measured pixel & region RGB color sampling
-├── browser/                    # Playwright browser automation (deferred)
 ├── reports/
 │   └── ocr_report.py           # JSON exporter for structured OCR results
-├── tests/                      # Environment, unit, image processing, OCR, and live API tests
+├── frontend/                   # React + TypeScript + Vite + Tailwind CSS dashboard
+├── tests/                      # Unit and integration tests across Phases 01-09
 ├── data/
 │   ├── examples/               # Place sample UI screenshots here for Vision & OCR integration tests
-│   └── processed/              # Saved original/processed/annotated outputs & ocr_result.json
+│   └── processed/              # Saved original/processed/annotated outputs, OCR JSON & Playwright logs
 ├── .env.example
 ├── .env
 ├── .gitignore
@@ -120,6 +136,35 @@ uv run python -m tests.test_llm_vision
 ```powershell
 uv run pytest tests/test_image_service.py tests/test_image_processing.py tests/test_ocr_service.py tests/test_annotation.py -v
 ```
+
+### Phase 05–09: Multi-Agent System, LangGraph Workflow & Playwright Simulation Tests
+
+```powershell
+uv run pytest tests/test_phase05_prompts.py tests/test_perception_agent.py tests/test_phase07_agents.py tests/test_phase08_workflow.py tests/test_playwright_interaction.py -v
+```
+
+### Running the Multi-Agent Workflow (Mode A & Mode B)
+
+- **Mode A (Screenshot-only evaluation):**
+  ```python
+  from workflows.usability_workflow import run_usability_workflow
+
+  state = run_usability_workflow("data/examples/login-page-example-elearning-website.png")
+  print(state["report"].overall_score, state["report"].classification)
+  ```
+
+- **Mode B (Website URL + Screenshot evaluation with Playwright Chromium):**
+  ```python
+  from workflows.usability_workflow import run_usability_workflow
+
+  state = run_usability_workflow(
+      "data/examples/login-page-example-elearning-website.png",
+      target_url="https://example.com",
+      mode="url_and_screenshot",
+  )
+  print(state["interaction_result"].summary)
+  print(state["report"].markdown_report)
+  ```
 
 ### Run Full Offline-Compatible Pytest Suite
 

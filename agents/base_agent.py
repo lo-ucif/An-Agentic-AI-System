@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -81,13 +81,14 @@ class BaseSpecialistAgent(BasePromptAgent):
         perception: PerceptionOutput,
         *,
         ocr_result: OCRResult | None = None,
+        interaction_summary: dict[str, Any] | None = None,
         extra_context: str | None = None,
     ) -> str:
-        """Serialize PerceptionOutput and optional OCR context into a clean prompt."""
+        """Serialize PerceptionOutput and optional OCR/interaction context into a clean prompt."""
         sections = [
             f"Analyze the interface inventory below from the perspective of {self.agent_label}.",
             self.focus_instruction,
-            "Strict rule: cite ONLY observed elements in PerceptionOutput (and OCR context if provided). Never invent unseen components.",
+            "Strict rule: cite ONLY observed elements in PerceptionOutput (and OCR/Playwright context if provided). Never invent unseen components.",
             "PerceptionOutput JSON:\n" + json.dumps(perception.model_dump(), indent=2),
         ]
         if ocr_result is not None:
@@ -98,6 +99,11 @@ class BaseSpecialistAgent(BasePromptAgent):
                 "extracted_text": ocr_result.extracted_text,
             }
             sections.append("OCR Context JSON:\n" + json.dumps(ocr_summary, indent=2))
+        if interaction_summary is not None:
+            sections.append(
+                "Playwright Interaction Context JSON:\n"
+                + json.dumps(interaction_summary, indent=2)
+            )
         if extra_context:
             sections.append(f"Additional Evaluation Context:\n{extra_context.strip()}")
         return "\n\n".join(part for part in sections if part)
@@ -107,6 +113,7 @@ class BaseSpecialistAgent(BasePromptAgent):
         perception: PerceptionOutput,
         *,
         ocr_result: OCRResult | None = None,
+        interaction_summary: dict[str, Any] | None = None,
         extra_context: str | None = None,
     ) -> AgentEvaluationOutput:
         """Evaluate the interface using PerceptionOutput as input context."""
@@ -117,7 +124,10 @@ class BaseSpecialistAgent(BasePromptAgent):
 
         self._logger.info("%s starting evaluation.", self.agent_label)
         prompt = self._build_context_prompt(
-            perception, ocr_result=ocr_result, extra_context=extra_context
+            perception,
+            ocr_result=ocr_result,
+            interaction_summary=interaction_summary,
+            extra_context=extra_context,
         )
         output = self._invoke_structured(prompt, AgentEvaluationOutput)
         self._logger.info(

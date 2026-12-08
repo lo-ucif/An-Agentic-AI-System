@@ -10,7 +10,7 @@ import pytest
 from agents.accessibility_agent import AccessibilityAgent
 from agents.base_agent import AgentExecutionError
 from agents.consistency_agent import ConsistencyAgent
-from agents.evaluation_agent import EvaluationAgent
+from agents.evaluation_agent import EvaluationAgent, compute_usability_score
 from agents.heuristic_agent import HeuristicEvaluationAgent
 from agents.perception_agent import PerceptionAgent
 from agents.report_agent import ReportAgent
@@ -296,9 +296,58 @@ def test_langgraph_workflow_orchestrates_all_seven_agents() -> None:
     assert final_state["accessibility"].agent_name == "Accessibility Agent"
     assert final_state["consistency"].agent_name == "Consistency Agent"
     assert final_state["heuristic"].agent_name == "Heuristic Evaluation Agent"
-    assert final_state["evaluation"].overall_score == 82
+    assert final_state["evaluation"].overall_score == 93
     assert final_state["report"].executive_summary.total_issues == 2
+    assert final_state["report"].overall_score == 93
+    assert final_state["report"].classification == "Excellent"
+    assert final_state["report"].severity_classification.medium == 2
+    assert final_state["report"].ui_components["counts"]["buttons"] == 1
+    assert len(final_state["report"].usability_findings) == 1
+    assert len(final_state["report"].accessibility_findings) == 1
+    assert len(final_state["report"].heuristic_evaluation) == 1
     assert len(stub.calls) == 7
+
+
+def test_explicit_scoring_methodology() -> None:
+    """compute_usability_score must deduct severity-weighted penalties deterministically."""
+    verified_high = EvaluationFinding(
+        issue_id="V-1",
+        title="Verified high defect",
+        description="High impact defect.",
+        evidence="Observed directly.",
+        severity="High",
+        recommendation="Fix it.",
+        confidence="High",
+        verification_status="Verified",
+    )
+    possible_medium = EvaluationFinding(
+        issue_id="P-1",
+        title="Possible medium defect",
+        description="Needs measurement.",
+        evidence="Visual cue.",
+        severity="Medium",
+        recommendation="Verify and fix.",
+        confidence="Medium",
+        verification_status="Possible Issue",
+    )
+    rejected = EvaluationFinding(
+        issue_id="R-1",
+        title="Rejected claim",
+        description="Unsupported.",
+        evidence="None.",
+        severity="Critical",
+        recommendation="None.",
+        confidence="Low",
+        verification_status="Rejected",
+    )
+
+    score, classification, counts = compute_usability_score(
+        [verified_high, possible_medium, rejected]
+    )
+    # 100 - 15 (Verified High) - 3.5 (Possible Medium * 0.5) = 81.5 -> 82 (Good)
+    assert score == 82
+    assert classification == "Good"
+    assert counts == {"Critical": 0, "High": 1, "Medium": 1, "Low": 0}
 
 
 def test_langgraph_workflow_propagates_invalid_screenshot_error(tmp_path: Path) -> None:

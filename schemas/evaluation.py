@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -105,10 +105,58 @@ class ExecutiveSummary(BaseModel):
     low_issues: int = Field(..., ge=0)
 
 
+class SeverityClassificationSummary(BaseModel):
+    """Breakdown of validated findings across severity levels."""
+
+    total_issues: int = Field(default=0, ge=0)
+    critical: int = Field(default=0, ge=0)
+    high: int = Field(default=0, ge=0)
+    medium: int = Field(default=0, ge=0)
+    low: int = Field(default=0, ge=0)
+
+
 class UsabilityReportOutput(BaseModel):
     """Comprehensive final usability evaluation report produced by the Report Agent."""
 
     report_title: str = Field(default="Usability Evaluation Report", min_length=1)
+    general_overview: str = Field(
+        default="",
+        description="General overview of the evaluated interface and evaluation context.",
+    )
+    ui_components: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Structured inventory summary of detected UI components.",
+    )
+    usability_findings: list[EvaluationFinding] = Field(
+        default_factory=list,
+        description="Findings from the Usability Agent.",
+    )
+    accessibility_findings: list[EvaluationFinding] = Field(
+        default_factory=list,
+        description="Findings from the Accessibility Agent.",
+    )
+    consistency_findings: list[EvaluationFinding] = Field(
+        default_factory=list,
+        description="Findings from the Consistency Agent.",
+    )
+    heuristic_evaluation: list[EvaluationFinding] = Field(
+        default_factory=list,
+        description="Findings from the Heuristic Evaluation Agent.",
+    )
+    interaction_findings: list[EvaluationFinding] = Field(
+        default_factory=list,
+        description="Behavioral findings from Playwright interaction simulation, if run.",
+    )
+    severity_classification: SeverityClassificationSummary = Field(
+        default_factory=SeverityClassificationSummary,
+        description="Issue counts grouped by severity level.",
+    )
+    recommendations: list[PrioritizedRecommendation] = Field(
+        default_factory=list,
+        description="Prioritized improvement recommendations.",
+    )
+    overall_score: int = Field(default=0, ge=0, le=100)
+    classification: ScoreClassification = Field(default="Medium")
     executive_summary: ExecutiveSummary
     strengths: list[str] = Field(
         default_factory=list,
